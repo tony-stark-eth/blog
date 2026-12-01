@@ -36,6 +36,29 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Push notification with the article link. The webhook URL is machine-local config:
+# AUTOBLOG_NOTIFY_WEBHOOK in ~/.config/blog-autopost/env (Home Assistant webhook).
+NOTIFY_ENV="${XDG_CONFIG_HOME:-$HOME/.config}/blog-autopost/env"
+# shellcheck disable=SC1090
+[[ -f "$NOTIFY_ENV" ]] && source "$NOTIFY_ENV"
+SITE_URL="$(jq -r .siteUrl "$SCRIPT_DIR/config.json")"
+
+notify_new_post() {
+  local pr="$1" name title url
+  [[ -n "${AUTOBLOG_NOTIFY_WEBHOOK:-}" ]] || return 0
+  name="$(gh pr view "$pr" --repo "$SLUG" --json headRefName --jq '.headRefName | sub("^auto-post/"; "")')"
+  title="$(gh pr view "$pr" --repo "$SLUG" --json title --jq '.title | sub("^post: "; "")')"
+  url="$SITE_URL/blog/$name/"
+  # Wait for the deploy, so the link works when tapped.
+  for _ in $(seq 1 36); do
+    [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$url")" == "200" ]] && break
+    sleep 10
+  done
+  jq -n --arg message "$title"$'\n'"$url" --arg url "$url" '{title: "Neuer Blogartikel", message: $message, url: $url}' |
+    curl -fsS --max-time 10 -X POST -H 'Content-Type: application/json' --data @- "$AUTOBLOG_NOTIFY_WEBHOOK" >/dev/null &&
+    log "push notification sent for $url"
+}
+
 # Merges a PR only after CI reported and passed. Never merges without checks.
 merge_when_green() {
   local pr="$1" count=0
@@ -48,6 +71,7 @@ merge_when_green() {
   gh pr checks "$pr" --repo "$SLUG" --watch --fail-fast --interval 20 >/dev/null || { log "PR #$pr checks failed"; return 1; }
   (cd "$STATE_DIR" && gh pr merge "$pr" --repo "$SLUG" --squash --delete-branch)
   log "PR #$pr merged, deploy and cross-post run on GitHub"
+  notify_new_post "$pr" || log "push notification failed"
 }
 
 # --- 0. A leftover auto-post PR (failed CI, machine went to sleep) blocks new posts.
