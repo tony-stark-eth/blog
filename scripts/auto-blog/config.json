@@ -1,4 +1,5 @@
 {
+  "siteUrl": "https://blog.tony-stark.xyz",
   "projectsRoot": "~/Projects",
   "allowedProjects": [
     "blog",

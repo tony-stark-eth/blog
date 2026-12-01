@@ -30,6 +30,7 @@ Cross-Post auf Dev.to via GitHub Actions (nur EN-Posts). Hashnode entfernt (API 
 `scripts/auto-blog/run.sh` läuft alle 12 h als systemd-User-Timer (`blog-autopost.timer`).
 Ablauf: Sessions der Allowlist (`config.json`) sammeln und schwärzen → `claude -p` schreibt EN+DE-Post →
 Secret-Scan, `astro check`, Build → PR `auto-post/*` → Merge sobald CI grün → Deploy + Cross-Post.
+Nach dem Merge geht eine Push-Benachrichtigung mit Artikel-Link raus (Home-Assistant-Webhook, URL in `~/.config/blog-autopost/env`).
 State und abgelehnte Entwürfe: `~/.local/state/blog-autopost/`. Logs: `journalctl --user -u blog-autopost`.
 Neue Projekte müssen in `allowedProjects` eingetragen werden, sonst werden sie nie verbloggt.
 
