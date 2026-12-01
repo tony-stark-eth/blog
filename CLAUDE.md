@@ -23,6 +23,15 @@ Cross-Post auf Dev.to via GitHub Actions (nur EN-Posts). Hashnode entfernt (API 
 | `bunx astro check` | TypeScript + Astro Validation |
 | `bunx tsc --noEmit` | Strikte Type Checks |
 | `bun run cross-post` | Manuelles Cross-Posting auf Dev.to |
+| `DRY_RUN=1 scripts/auto-blog/run.sh` | Auto-Post aus Claude-Code-Sessions erzeugen und prüfen, ohne Push |
+
+## Auto-Blog
+
+`scripts/auto-blog/run.sh` läuft alle 12 h als systemd-User-Timer (`blog-autopost.timer`).
+Ablauf: Sessions der Allowlist (`config.json`) sammeln und schwärzen → `claude -p` schreibt EN+DE-Post →
+Secret-Scan, `astro check`, Build → PR `auto-post/*` → Merge sobald CI grün → Deploy + Cross-Post.
+State und abgelehnte Entwürfe: `~/.local/state/blog-autopost/`. Logs: `journalctl --user -u blog-autopost`.
+Neue Projekte müssen in `allowedProjects` eingetragen werden, sonst werden sie nie verbloggt.
 
 ## Guidelines
 
