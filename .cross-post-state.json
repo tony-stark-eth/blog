@@ -99,5 +99,16 @@
       "url": "https://phpc.social/@tony_stark_eth/117507625859517465",
       "publishedAt": "2026-10-26T14:14:36.462Z"
     }
+  },
+  "2026-12-wall-clock-timeout-determinism": {
+    "devto": {
+      "id": 5162176,
+      "publishedAt": "2026-12-01T20:48:51.983Z"
+    },
+    "mastodon": {
+      "id": "117713019389872296",
+      "url": "https://phpc.social/@tony_stark_eth/117713019389872296",
+      "publishedAt": "2026-12-01T20:48:53.141Z"
+    }
   }
 }
