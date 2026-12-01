@@ -1,0 +1,23 @@
+{
+  "projectsRoot": "~/Projects",
+  "allowedProjects": [
+    "blog",
+    "news-aggregator",
+    "tcg-scanner",
+    "smart-habit-app",
+    "template-symfony-sveltekit",
+    "poe2-ai-build-planner",
+    "hellgrid-game",
+    "dopamine-game",
+    "cc-session-visualize-stream"
+  ],
+  "blockedTerms": [
+    "steuer-krypto",
+    "ki-beratung",
+    "kostenaufteilung",
+    "suicide-prevention"
+  ],
+  "firstRunLookbackHours": 72,
+  "minDigestChars": 4000,
+  "maxDigestChars": 120000
+}

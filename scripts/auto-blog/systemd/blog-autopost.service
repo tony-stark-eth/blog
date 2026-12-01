@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish a blog post from recent Claude Code sessions
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/blog/scripts/auto-blog/run.sh
+TimeoutStartSec=90min
