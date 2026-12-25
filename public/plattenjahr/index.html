@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plattenjahr</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Shrikhand;src:url(shrikhand.woff2) format("woff2");font-display:swap}
+:root,:root[data-theme]{color-scheme:light;--bg:#ffb9cb;--ink:#34091d;--berry:#8a1240;--lemon:#ffe352;--paper:#fff4f6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 40px/1.05 Shrikhand,Georgia,serif;margin:0;color:var(--berry);text-wrap:balance}
+h2{font-size:32px}p{margin:0}
+main{max-width:560px;margin:auto;padding:18px 16px 120px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+button,.btn,input,select{font:600 17px/1.2 Outfit,system-ui,sans-serif;min-height:48px;border-radius:12px;border:0;color:var(--ink)}
+button,.btn{background:var(--paper);padding:12px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.go{background:var(--berry);color:#fff;width:100%;min-height:56px;font-size:19px}
+.hot{background:var(--lemon);width:100%;min-height:60px;font-size:20px;font-weight:800}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select{background:var(--paper);padding:0 14px;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.disc{width:min(62vw,250px);aspect-ratio:1;border-radius:50%;margin:auto;display:grid;place-items:center;background:repeating-radial-gradient(circle,#34091d 0 5px,#521a33 5px 6px)}
+.disc.spin{animation:s 4s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.label{width:44%;aspect-ratio:1;border-radius:50%;background:var(--lemon);display:grid;place-items:center;font:400 32px/1 Shrikhand,serif;color:var(--berry)}
+.teams{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.team{flex:1 0 96px;background:var(--paper);border-radius:12px;padding:8px 10px;font-size:14px}
+.team b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.team.on{background:var(--berry);color:#fff}
+.line{display:grid;gap:6px}
+.card{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;border-radius:12px;padding:9px 14px;background:var(--c);color:var(--ink)}
+.card strong{font-size:27px;font-weight:800}.card span{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.gap{background:transparent;border:2px dashed var(--berry);color:var(--berry);min-height:44px;padding:6px;font-size:15px;width:100%}
+.gap.sel{background:var(--lemon);border-style:solid;color:var(--ink)}.gap.mine{background:var(--berry);color:#fff;opacity:1}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);padding:10px 16px calc(12px + env(safe-area-inset-bottom));z-index:2}
+.bar>div{max-width:528px;margin:auto;display:flex;gap:8px}
+.rev{background:var(--paper);border-radius:18px;padding:22px 18px;text-align:center;display:grid;gap:6px}
+.rev strong{font:400 76px/1 Shrikhand,serif;color:var(--berry)}
+.msg{background:var(--lemon);border-radius:12px;padding:12px 14px;font-weight:600}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline}
+li{margin-bottom:6px}ol{padding-left:22px;margin:0}
+.x{flex:0 0 48px!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="app"></main>
+<script>
+{
+const RAW=`1954|Bill Haley & His Comets|Rock Around the Clock
+1956|Elvis Presley|Hound Dog
+1957|Jerry Lee Lewis|Great Balls of Fire
+1958|Chuck Berry|Johnny B. Goode
+1961|Ben E. King|Stand by Me
+1961|Elvis Presley|Can't Help Falling in Love
+1963|Johnny Cash|Ring of Fire
+1963|The Beatles|I Want to Hold Your Hand
+1964|The Animals|The House of the Rising Sun
+1964|Roy Orbison|Oh, Pretty Woman
+1965|The Rolling Stones|(I Can't Get No) Satisfaction
+1965|The Beatles|Yesterday
+1966|The Beach Boys|Good Vibrations
+1966|The Rolling Stones|Paint It, Black
+1967|Aretha Franklin|Respect
+1967|Van Morrison|Brown Eyed Girl
+1968|The Beatles|Hey Jude
+1968|Steppenwolf|Born to Be Wild
+1969|Creedence Clearwater Revival|Bad Moon Rising
+1969|Neil Diamond|Sweet Caroline
+1970|The Beatles|Let It Be
+1970|Black Sabbath|Paranoid
+1971|John Lennon|Imagine
+1971|John Denver|Take Me Home, Country Roads
+1971|Led Zeppelin|Stairway to Heaven
+1971|Bill Withers|Ain't No Sunshine
+1972|Elton John|Rocket Man
+1973|Bob Dylan|Knockin' on Heaven's Door
+1974|ABBA|Waterloo
+1974|Lynyrd Skynyrd|Sweet Home Alabama
+1974|Udo Jürgens|Griechischer Wein
+1974|Carl Douglas|Kung Fu Fighting
+1975|Queen|Bohemian Rhapsody
+1976|ABBA|Dancing Queen
+1976|Boney M.|Daddy Cool
+1977|Bee Gees|Stayin' Alive
+1977|Queen|We Will Rock You
+1977|David Bowie|Heroes
+1978|Gloria Gaynor|I Will Survive
+1978|Village People|Y.M.C.A.
+1978|Boney M.|Rasputin
+1978|Toto|Hold the Line
+1979|AC/DC|Highway to Hell
+1979|Dschinghis Khan|Dschinghis Khan
+1979|Michael Jackson|Don't Stop 'Til You Get Enough
+1979|ABBA|Gimme! Gimme! Gimme!
+1979|Pink Floyd|Another Brick in the Wall, Pt. 2
+1980|AC/DC|Back in Black
+1980|Queen|Another One Bites the Dust
+1980|Peter Maffay|Über sieben Brücken musst du gehn
+1981|Soft Cell|Tainted Love
+1981|Journey|Don't Stop Believin'
+1981|Spider Murphy Gang|Skandal im Sperrbezirk
+1982|Survivor|Eye of the Tiger
+1982|Toto|Africa
+1982|Dexys Midnight Runners|Come On Eileen
+1982|Trio|Da Da Da
+1982|Hubert Kah|Sternenhimmel
+1983|Nena|99 Luftballons
+1983|The Police|Every Breath You Take
+1983|Eurythmics|Sweet Dreams
+1983|Cyndi Lauper|Girls Just Want to Have Fun
+1983|Irene Cara|Flashdance What a Feeling
+1984|Wham!|Last Christmas
+1984|Wham!|Wake Me Up Before You Go-Go
+1984|Alphaville|Forever Young
+1984|Alphaville|Big in Japan
+1984|Herbert Grönemeyer|Männer
+1984|Klaus Lage|1000 und 1 Nacht
+1984|Prince|Purple Rain
+1984|Ray Parker Jr.|Ghostbusters
+1984|Modern Talking|You're My Heart, You're My Soul
+1985|Falco|Rock Me Amadeus
+1985|Dire Straits|Money for Nothing
+1985|Tears for Fears|Everybody Wants to Rule the World
+1985|Modern Talking|Cheri Cheri Lady
+1985|Simple Minds|Don't You (Forget About Me)
+1986|Europe|The Final Countdown
+1986|Bon Jovi|Livin' on a Prayer
+1986|Berlin|Take My Breath Away
+1986|Madonna|Papa Don't Preach
+1987|Rick Astley|Never Gonna Give You Up
+1987|Whitney Houston|I Wanna Dance with Somebody
+1987|Michael Jackson|Bad
+1987|U2|With or Without You
+1988|Bobby McFerrin|Don't Worry Be Happy
+1988|Die Toten Hosen|Hier kommt Alex
+1988|Die Ärzte|Westerland
+1988|Tracy Chapman|Fast Car
+1989|Madonna|Like a Prayer
+1989|Kaoma|Lambada
+1989|Depeche Mode|Personal Jesus
+1989|Alannah Myles|Black Velvet
+1989|Billy Joel|We Didn't Start the Fire
+1990|MC Hammer|U Can't Touch This
+1990|Vanilla Ice|Ice Ice Baby
+1990|Sinéad O'Connor|Nothing Compares 2 U
+1990|Matthias Reim|Verdammt, ich lieb' dich
+1990|Snap!|The Power
+1990|Depeche Mode|Enjoy the Silence
+1991|Nirvana|Smells Like Teen Spirit
+1991|Metallica|Enter Sandman
+1991|R.E.M.|Losing My Religion
+1991|Bryan Adams|(Everything I Do) I Do It for You
+1991|Right Said Fred|I'm Too Sexy
+1992|Snap!|Rhythm Is a Dancer
+1992|Whitney Houston|I Will Always Love You
+1992|Dr. Alban|It's My Life
+1992|Die Fantastischen Vier|Die da
+1992|Rage Against the Machine|Killing in the Name
+1992|Radiohead|Creep
+1993|Haddaway|What Is Love
+1993|Culture Beat|Mr. Vain
+1993|2 Unlimited|No Limit
+1993|Die Ärzte|Schrei nach Liebe
+1993|Meat Loaf|I'd Do Anything for Love
+1994|The Cranberries|Zombie
+1994|Mariah Carey|All I Want for Christmas Is You
+1994|Rednex|Cotton Eye Joe
+1994|Green Day|Basket Case
+1994|Lucilectric|Mädchen
+1995|Coolio|Gangsta's Paradise
+1995|Oasis|Wonderwall
+1995|Michael Jackson|Earth Song
+1996|Spice Girls|Wannabe
+1996|Fugees|Killing Me Softly
+1996|Die Toten Hosen|Zehn kleine Jägermeister
+1996|Fettes Brot|Jein
+1996|Mr. President|Coco Jamboo
+1997|Aqua|Barbie Girl
+1997|Chumbawamba|Tubthumping
+1997|Hanson|MMMBop
+1997|The Verve|Bitter Sweet Symphony
+1997|Backstreet Boys|Everybody (Backstreet's Back)
+1997|Rammstein|Engel
+1997|Rammstein|Du hast
+1997|Tic Tac Toe|Warum
+1997|Céline Dion|My Heart Will Go On
+1997|Robbie Williams|Angels
+1997|Daft Punk|Around the World
+1998|Cher|Believe
+1998|Britney Spears|...Baby One More Time
+1998|Die Ärzte|Männer sind Schweine
+1998|Falco|Out of the Dark
+1998|Goo Goo Dolls|Iris
+1998|Oli P.|Flugzeuge im Bauch
+1999|Lou Bega|Mambo No. 5
+1999|Backstreet Boys|I Want It That Way
+1999|Santana|Smooth
+1999|Red Hot Chili Peppers|Scar Tissue
+1999|Echt|Du trägst keine Liebe in dir
+2000|Britney Spears|Oops!... I Did It Again
+2000|Bon Jovi|It's My Life
+2000|Eminem|The Real Slim Shady
+2000|Wheatus|Teenage Dirtbag
+2000|Daft Punk|One More Time
+2000|*NSYNC|Bye Bye Bye
+2001|Kylie Minogue|Can't Get You Out of My Head
+2001|Shakira|Whenever, Wherever
+2001|Gorillaz|Clint Eastwood
+2001|Nickelback|How You Remind Me
+2001|System of a Down|Chop Suey!
+2001|Rammstein|Sonne
+2001|Seeed|Dickes B
+2002|Eminem|Lose Yourself
+2002|Las Ketchup|The Ketchup Song
+2002|Herbert Grönemeyer|Mensch
+2002|Avril Lavigne|Complicated
+2002|t.A.T.u.|All the Things She Said
+2003|The White Stripes|Seven Nation Army
+2003|Beyoncé|Crazy in Love
+2003|OutKast|Hey Ya!
+2003|Evanescence|Bring Me to Life
+2003|50 Cent|In da Club
+2003|Linkin Park|Numb
+2003|O-Zone|Dragostea Din Tei
+2003|Wir sind Helden|Müssen nur wollen
+2004|Usher|Yeah!
+2004|Juli|Perfekte Welle
+2004|Silbermond|Symphonie
+2004|Green Day|American Idiot
+2004|Franz Ferdinand|Take Me Out
+2005|Madonna|Hung Up
+2005|James Blunt|You're Beautiful
+2005|Tokio Hotel|Durch den Monsun
+2005|Gorillaz|Feel Good Inc.
+2005|Xavier Naidoo|Dieser Weg
+2005|Fettes Brot|Emanuela
+2005|Crazy Frog|Axel F
+2006|Gnarls Barkley|Crazy
+2006|Sportfreunde Stiller|'54, '74, '90, 2006
+2006|Amy Winehouse|Rehab
+2006|Justin Timberlake|SexyBack
+2006|Shakira|Hips Don't Lie
+2006|My Chemical Romance|Welcome to the Black Parade
+2007|Rihanna|Umbrella
+2007|DJ Ötzi|Ein Stern (der deinen Namen trägt)
+2007|Ich + Ich|Vom selben Stern
+2007|Die Ärzte|Junge
+2007|Mika|Grace Kelly
+2008|Coldplay|Viva la Vida
+2008|Lady Gaga|Poker Face
+2008|Katy Perry|I Kissed a Girl
+2008|Peter Fox|Alles neu
+2008|Kings of Leon|Sex on Fire
+2008|Beyoncé|Single Ladies
+2009|The Black Eyed Peas|I Gotta Feeling
+2009|Lady Gaga|Bad Romance
+2009|Jay-Z|Empire State of Mind
+2009|Silbermond|Irgendwas bleibt
+2009|Kesha|TiK ToK
+2009|Stromae|Alors on danse
+2010|Lena|Satellite
+2010|Unheilig|Geboren um zu leben
+2010|Shakira|Waka Waka
+2010|Eminem|Love the Way You Lie
+2010|Adele|Rolling in the Deep
+2011|LMFAO|Party Rock Anthem
+2011|Gotye|Somebody That I Used to Know
+2011|Tim Bendzko|Nur noch kurz die Welt retten
+2011|Avicii|Levels
+2011|Maroon 5|Moves Like Jagger
+2011|Michel Teló|Ai Se Eu Te Pego
+2012|PSY|Gangnam Style
+2012|Die Toten Hosen|Tage wie diese
+2012|Macklemore & Ryan Lewis|Thrift Shop
+2012|Rihanna|Diamonds
+2012|Adele|Skyfall
+2012|Marteria|Lila Wolken
+2013|Daft Punk|Get Lucky
+2013|Avicii|Wake Me Up
+2013|Helene Fischer|Atemlos durch die Nacht
+2013|Pharrell Williams|Happy
+2013|Miley Cyrus|Wrecking Ball
+2013|Lorde|Royals
+2013|Arctic Monkeys|Do I Wanna Know?
+2013|Sportfreunde Stiller|Applaus, Applaus
+2014|Mark Forster|Au revoir
+2014|Andreas Bourani|Auf uns
+2014|Taylor Swift|Shake It Off
+2014|Mark Ronson|Uptown Funk
+2014|Sia|Chandelier
+2014|Meghan Trainor|All About That Bass
+2015|Adele|Hello
+2015|Justin Bieber|Sorry
+2015|Namika|Lieblingsmensch
+2015|Major Lazer|Lean On
+2015|Sido|Astronaut
+2015|Drake|Hotline Bling
+2015|Alan Walker|Faded
+2016|Max Giesinger|80 Millionen
+2016|The Chainsmokers|Closer
+2016|Rag'n'Bone Man|Human
+2016|Justin Timberlake|Can't Stop the Feeling!
+2016|Beginner|Ahnma
+2017|Ed Sheeran|Shape of You
+2017|Luis Fonsi|Despacito
+2017|Dua Lipa|New Rules
+2017|Imagine Dragons|Believer
+2017|Bausa|Was du Liebe nennst
+2017|Kendrick Lamar|HUMBLE.
+2018|Childish Gambino|This Is America
+2018|Lady Gaga|Shallow
+2018|Ariana Grande|thank u, next
+2018|Namika|Je ne parle pas français
+2018|Ava Max|Sweet but Psycho
+2019|Billie Eilish|bad guy
+2019|Tones and I|Dance Monkey
+2019|Apache 207|Roller
+2019|Rammstein|Deutschland
+2019|The Weeknd|Blinding Lights
+2019|Dua Lipa|Don't Start Now
+2020|BTS|Dynamite
+2020|Cardi B|WAP
+2020|24kGoldn|Mood
+2020|Zoe Wees|Control
+2020|Miley Cyrus|Midnight Sky
+2021|Måneskin|Zitti e buoni
+2021|Olivia Rodrigo|drivers license
+2021|Olivia Rodrigo|good 4 u
+2021|Lil Nas X|MONTERO (Call Me by Your Name)
+2021|Ed Sheeran|Bad Habits
+2021|Adele|Easy on Me
+2022|Harry Styles|As It Was
+2022|DJ Robin & Schürze|Layla
+2022|Taylor Swift|Anti-Hero
+2022|Nina Chuba|Wildberry Lillet
+2022|David Guetta & Bebe Rexha|I'm Good (Blue)
+2023|Miley Cyrus|Flowers
+2023|Udo Lindenberg & Apache 207|Komet
+2023|Ski Aggu|Friesenjung
+2023|Loreen|Tattoo
+2023|Dua Lipa|Dance the Night
+2023|Kylie Minogue|Padam Padam
+2024|Sabrina Carpenter|Espresso
+2024|Billie Eilish|BIRDS OF A FEATHER
+2024|Beyoncé|TEXAS HOLD 'EM
+2024|Lady Gaga & Bruno Mars|Die With A Smile
+2024|ROSÉ & Bruno Mars|APT.
+2024|Shaboozey|A Bar Song (Tipsy)
+2025|Alex Warren|Ordinary
+2025|Lady Gaga|Abracadabra
+2025|HUNTR/X|Golden
+2025|Taylor Swift|The Fate of Ophelia`;
+const SONGS=RAW.split('\n').map(l=>{const[y,a,t]=l.split('|');return{y:+y,a,t}});
+const COL={195:'#e9d3b0',196:'#ffc36b',197:'#ff9d76',198:'#ff87b8',199:'#8fd6e8',200:'#b7c4ff',201:'#c8e67a',202:'#fff4f6'};
+const KEY='plattenjahr-datei-1',app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fresh=()=>({ph:'setup',names:['Team 1','Team 2'],goal:7,from:1954,teams:[],cur:0,deck:[],extra:[],mode:location.protocol=='https:'?'api':'link',last:'',way:'app'});
+const valid=s=>s&&typeof s=='object'&&s.ph&&Array.isArray(s.names);
+let S=fresh(),asked=false,busy=false,note='',raw='',tried=null;
+const song=i=>i<SONGS.length?SONGS[i]:S.extra[i-SONGS.length];
+const y=i=>song(i).y;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const draw=()=>{
+  if(!S.deck.length){const used=new Set([S.song,...S.teams.flatMap(t=>t.cards)]);
+    S.deck=shuffle(SONGS.map((_,i)=>i).filter(i=>y(i)>=S.from&&!used.has(i)))}
+  return S.deck.pop()};
+const add=(t,i)=>{t.cards.push(i);t.cards.sort((a,b)=>y(a)-y(b))};
+const fits=(cards,g,i)=>(g==0||y(cards[g-1])<=y(i))&&(g==cards.length||y(i)<=y(cards[g]));
+const newRound=()=>{note=raw='';Object.assign(S,{song:draw(),ph:'place',gap:null,thief:null,tgap:null,bonus:false,started:false})};
+const nextTeam=()=>{const w=S.teams.findIndex(t=>t.cards.length>=S.goal);
+  if(w>=0){S.ph='win';S.win=w}else{S.cur=(S.cur+1)%S.teams.length;newRound()}};
+const WAYS={app:['In Spotify-App öffnen',q=>'spotify:search:'+q],
+intent:['Android-Link',q=>'intent://open.spotify.com/search/'+q+'#Intent;scheme=https;package=com.spotify.music;end'],
+web:['Web-Link',q=>'https://open.spotify.com/search/'+q]};
+// encodeURIComponent lässt ' ( ) ! * stehen, das stört manche App-Links
+const enc=t=>encodeURIComponent(t).replace(/['()!*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+const wayLink=(w,cls,txt)=>`<a class="btn ${cls}" data-a="open" data-way="${w}" href="${esc(WAYS[w][1](enc(song(S.song).a+' '+song(S.song).t)))}" ${w=='web'?'target="_blank" rel="noopener"':''}>${txt}</a>`;
+const card=i=>`<div class="card" style="--c:${COL[y(i)/10|0]}"><strong>${y(i)}</strong><span><b>${esc(song(i).t)}</b><br>${esc(song(i).a)}</span></div>`;
+const teams=()=>`<div class="teams">${S.teams.map((t,i)=>`<div class="team ${i==S.cur?'on':''}"><b>${esc(t.n)}</b>${t.cards.length}/${S.goal} Karten<br>${t.chips} Chip${t.chips==1?'':'s'}</div>`).join('')}</div>`;
+const line=(cards,sel,act,mine)=>{let h='';for(let g=0;g<=cards.length;g++){
+  const l=g==0?'vor '+y(cards[0]):g==cards.length?'nach '+y(cards[g-1]):y(cards[g-1])+' bis '+y(cards[g]);
+  if(act)h+=`<button class="gap ${g===sel?'sel':''} ${g===mine?'mine':''}" data-a="${act}" data-v="${g}" ${g===mine?'disabled':''} aria-pressed="${g===sel}">${g===mine?'Schon getippt: ':g===sel?'Tipp: ':''}${l}</button>`;
+  if(g<cards.length)h+=card(cards[g])}return`<div class="line">${h}</div>`};
+const bar=h=>`<div class="bar"><div>${h}</div></div>`;
+const quit=()=>`<button data-a="quit">${asked?'Wirklich beenden? Nochmal tippen':'Spiel beenden'}</button>`;
+const V={
+setup:()=>`<h1>Plattenjahr</h1><div class="disc"><div class="label">?</div></div>
+<p>Song hören, in die eigene Zeitleiste einsortieren, aufdecken. Wer zuerst genug Karten hat, gewinnt.</p>
+<div class="line">${S.names.map((n,i)=>`<div class="row"><input id="n${i}" data-n="${i}" maxlength="18" aria-label="Name von Team ${i+1}" value="${esc(n)}">${S.names.length>2?`<button class="x" data-a="del" data-v="${i}" aria-label="Team ${i+1} entfernen">✕</button>`:''}</div>`).join('')}
+${S.names.length<6?'<button data-a="addteam">Team oder Spieler hinzufügen</button>':''}</div>
+<div class="row"><label>Karten zum Sieg<select id="goal" data-s="goal">${[5,7,10].map(v=>`<option ${v==S.goal?'selected':''}>${v}</option>`).join('')}</select></label>
+<label>Songs<select id="from" data-s="from">${[[1954,'Alle, ab 1954'],[1980,'Ab 1980'],[1990,'Ab 1990'],[2000,'Ab 2000']].map(([v,l])=>`<option value="${v}" ${v==S.from?'selected':''}>${l}</option>`).join('')}</select></label></div>
+<label>Musik<select id="mode" data-s="mode">${[['link','Link pro Song, ein DJ sieht den Titel'],['api','Spotify-Login, Song startet per Knopf']].map(([v,l])=>`<option value="${v}" ${v==S.mode?'selected':''}>${l}</option>`).join('')}</select></label>
+${S.mode=='api'?login():''}
+<details><summary>Regeln</summary><ol>
+<li>Mit Links startet das DJ-Team den Song, sieht den Titel und rät diese Runde nicht mit. Mit Spotify-Login startet der Song per Knopf und alle raten mit.</li>
+<li>Das Team am Zug tippt auf die Stelle in seiner Zeitleiste, an die der Song gehört.</li>
+<li>Ein anderes Team darf für 1 Chip eine andere Stelle tippen. Liegt nur dieses Team richtig, bekommt es die Karte.</li>
+<li>Titel und Interpret genannt? Dann gibt es 1 Chip, höchstens 5 pro Team.</li>
+<li>1 Chip überspringt einen Song, 3 Chips kaufen eine Karte ohne Raten.</li></ol></details>
+${bar('<button class="go" data-a="start">Los geht’s</button>')}`,
+place:()=>{const t=S.teams[S.cur],dj=S.teams[(S.cur+1)%S.teams.length];return`${teams()}<h2>${esc(t.n)} ist dran</h2>
+<div class="disc ${S.started?'spin':''}"><div class="label">?</div></div>
+${S.mode=='api'?`<button class="hot" data-a="play" ${busy?'disabled':''}>${busy?'Startet …':S.started?'Nochmal von vorn abspielen':'Song abspielen'}</button>
+<p class="${note?'msg':''}" role="status">${note?esc(note):'Nicht auf die Spotify-Anzeige schauen, dort steht der Titel.'}</p>
+<div class="row"><button data-a="pause">Pause</button><button data-a="devs">Gerät: ${esc(dev?dev.name:'automatisch')}</button></div>
+${note.includes('findet Spotify nicht')?'<button data-a="free">Neuer Song</button>':''}
+<button data-a="tolink">Klappt nicht? Auf Links umschalten</button>`:`${wayLink('intent','hot','In Spotify öffnen')}
+<button data-a="copy">Songtitel kopieren</button>
+<p id="cp" role="status">Den Titel nur kopieren, falls der gelbe Knopf nichts öffnet.</p>
+
+<p><b>DJ: ${esc(dj.n)}.</b> Song in Spotify starten, dann hierher zurückkommen. Den Bildschirm niemandem zeigen und nichts verraten.</p>
+<details><summary>Andere Links</summary><div class="row">${Object.keys(WAYS).map(w=>wayLink(w,'',w=='app'?'App-Link':WAYS[w][0])).join('')}</div></details>`}
+<div class="row"><button data-a="skip" ${t.chips<1?'disabled':''}>Überspringen (1 Chip)</button><button data-a="buy" ${t.chips<3?'disabled':''}>Karte kaufen (3 Chips)</button></div>
+<h2>Wohin gehört der Song?</h2>${line(t.cards,S.gap,'gap')}${quit()}
+${bar(`<button class="go" data-a="lock" ${S.gap==null||S.song==null?'disabled':''}>${S.song==null?'Erst Song erkennen':S.gap==null?'Erst Stelle antippen':'Tipp festlegen'}</button>`)}`},
+steal:()=>{const t=S.teams[S.cur];return`${teams()}<h2>Will jemand stehlen?</h2>
+<p>Wer glaubt, dass ${esc(t.n)} falsch liegt, setzt 1 Chip auf eine andere Stelle.${S.mode=='api'?'':' Wer den Song gestartet hat, hält sich raus.'}</p>
+<div class="row">${S.teams.map((o,i)=>i==S.cur?'':`<button data-a="thief" data-v="${i}" aria-pressed="${S.thief===i}" ${o.chips<1?'disabled':''} style="${S.thief===i?'background:var(--lemon)':''}">${esc(o.n)}</button>`).join('')}</div>
+${line(t.cards,S.tgap,S.thief==null?'':'tgap',S.gap)}
+${S.thief==null?`<p>Tipp von ${esc(t.n)}: ${S.gap==0?'vor '+y(t.cards[0]):S.gap==t.cards.length?'nach '+y(t.cards[S.gap-1]):y(t.cards[S.gap-1])+' bis '+y(t.cards[S.gap])}</p>`:''}
+${bar(`<button data-a="back">Zurück</button><button class="go" data-a="reveal" ${S.thief!=null&&S.tgap==null?'disabled':''}>Aufdecken</button>`)}`},
+reveal:()=>{const s=song(S.song),t=S.teams[S.cur];return`${teams()}
+<div class="rev" style="background:${COL[s.y/10|0]}"><strong>${s.y}</strong><h2>${esc(s.t)}</h2><p>${esc(s.a)}</p></div>
+<p class="msg" role="status">${S.res=='ok'?`Richtig! Die Karte geht an ${esc(t.n)}.`:S.res=='steal'?`Gestohlen! Die Karte geht an ${esc(S.teams[S.thief].n)}.`:'Leider falsch. Niemand bekommt die Karte.'}</p>
+<button data-a="bonus" aria-pressed="${S.bonus}" ${!S.bonus&&t.chips>=5?'disabled':''}>${S.bonus?'1 Chip gutgeschrieben, zurücknehmen':`${esc(t.n)} wusste Titel und Interpret: 1 Chip`}</button>
+<div class="row"><input id="fix" inputmode="numeric" maxlength="4" value="${s.y}" aria-label="Erscheinungsjahr"><button data-a="fix">Jahr korrigieren</button></div>
+
+<button data-a="void">Runde nicht werten, neuer Song</button>
+${bar('<button class="go" data-a="next">Weiter</button>')}`},
+win:()=>{const t=S.teams[S.win];return`<h1>${esc(t.n)} gewinnt!</h1><div class="disc spin"><div class="label">1.</div></div>${teams()}${line(t.cards)}${bar('<button class="go" data-a="again">Nochmal spielen</button>')}`}
+};
+const render=top=>{app.innerHTML=V[S.ph]();save();if(top)scrollTo(0,0)};
+const A={
+addteam(){S.names.push('Team '+(S.names.length+1))},
+del(v){S.names.splice(v,1)},
+start(){if(S.mode=='api'&&!tok){note='Erst mit Spotify anmelden oder auf Links umstellen.';return}S.deck=[];S.extra=[];S.last='';S.song=null;S.teams=S.names.map((n,i)=>({n:n.trim()||'Team '+(i+1),chips:2,cards:[]}));
+  S.teams.forEach(t=>add(t,draw()));S.cur=Math.random()*S.teams.length|0;newRound();return 1},
+gap(v){S.gap=v},
+skip(){S.teams[S.cur].chips--;newRound();return 1},
+buy(){const t=S.teams[S.cur];t.chips-=3;add(t,S.song??draw());nextTeam();return 1},
+lock(){S.ph='steal';return 1},
+back(){S.ph='place';S.thief=S.tgap=null;return 1},
+thief(v){S.thief=S.thief===v?null:v;S.tgap=null},
+tgap(v){S.tgap=v},
+reveal(){const t=S.teams[S.cur];S.old=JSON.stringify(S.teams);
+  const ok=fits(t.cards,S.gap,S.song),st=S.thief!=null&&fits(t.cards,S.tgap,S.song);
+  if(S.thief!=null)S.teams[S.thief].chips--;
+  S.res=ok?'ok':st?'steal':'no';
+  if(ok)add(t,S.song);else if(st)add(S.teams[S.thief],S.song);
+  S.ph='reveal';return 1},
+bonus(){S.bonus=!S.bonus;S.teams[S.cur].chips+=S.bonus?1:-1},
+void(){S.teams=JSON.parse(S.old);newRound();return 1},
+next(){nextTeam();return 1},
+again(){S.ph='setup';return 1},
+free(){newRound();return 1},
+tolink(){S.mode='link';newRound();return 1},
+fix(){const v=+document.getElementById('fix').value;if(!(v>=1900&&v<=2030)||v==y(S.song))return;
+  const o=song(S.song);S.teams=JSON.parse(S.old);S.extra.push({y:v,a:o.a,t:o.t});S.song=SONGS.length+S.extra.length-1;S.bonus=false;A.reveal()},
+quit(){if(!asked){asked=true;return}asked=false;S.ph='setup';return 1}
+};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(a=='open'){S.started=true;tried=b.dataset.way;setTimeout(()=>tried=null,4000);save();app.querySelector('.disc').classList.add('spin');return}
+  if(a=='copy'){const s=song(S.song).a+' '+song(S.song).t,o=document.getElementById('cp');
+    Promise.resolve().then(()=>navigator.clipboard.writeText(s)).then(()=>o.textContent='Kopiert. Jetzt Spotify öffnen, in die Suche einfügen und den Song starten.',()=>o.textContent=s);return}
+  if(a=='play'){play();return}if(a=='pause'){pause();return}if(a=='devs'){nextDev();return}if(a=='login'){startLogin();return}if(a=='logout'){tok=null;put('tok',null);render();return}
+  if(a=='copyuri'){navigator.clipboard?.writeText(REDIR).then(()=>b.textContent='Kopiert',()=>{});return}
+  if(a!='quit')asked=false;
+  render(A[a](b.dataset.v==null?null:+b.dataset.v))});
+app.addEventListener('input',e=>{const d=e.target.dataset;if(d.n!=null)S.names[+d.n]=e.target.value;if(d.s)S[d.s]=d.s=='mode'?e.target.value:+e.target.value;if(e.target.id=='cid')put('cid',e.target.value.trim());save();if(d.s=='mode'){note='';render()}});
+app.addEventListener('focusin',e=>{if(e.target.dataset.n!=null)e.target.select()});
+// Spotify Web API: OAuth mit PKCE, ohne Client Secret
+const put=(k,v)=>{try{v==null?localStorage.removeItem('pj-'+k):localStorage.setItem('pj-'+k,JSON.stringify(v))}catch(e){}};
+const get=k=>{try{return JSON.parse(localStorage.getItem('pj-'+k))}catch(e){return null}};
+const REDIR=location.origin+location.pathname,canLogin=location.protocol=='https:'||(location.protocol=='http:'&&location.hostname=='127.0.0.1');
+let tok=get('tok'),dev=null,devList=[];
+const login=()=>!canLogin?`<p class="msg">Der Login geht nur, wenn die Datei über https oder http://127.0.0.1 läuft. Direkt aus den Downloads geöffnet nimmt Spotify die Anmeldung nicht an. Bis dahin „Link pro Song“ nehmen.</p>`:
+tok?`<p class="msg">Mit Spotify verbunden.</p><button data-a="logout">Abmelden</button>`:
+`<label>Client-ID deiner Spotify-App<input id="cid" autocomplete="off" value="${esc(get('cid')||'')}"></label>
+<p>Diese Redirect-URI genau so im Spotify-Dashboard eintragen:<br><b style="overflow-wrap:anywhere">${esc(REDIR)}</b></p>
+<div class="row"><button data-a="copyuri">URI kopieren</button><button data-a="login" style="background:var(--lemon)">Mit Spotify anmelden</button></div>
+${note?`<p class="msg" role="status">${esc(note)}</p>`:''}`;
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const startLogin=async()=>{const cid=get('cid');if(!/^[0-9a-f]{32}$/i.test(cid||'')){note='Die Client-ID hat 32 Zeichen (0-9, a-f). Bitte prüfen.';render();return}
+  const ver=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(12)));put('pkce',{ver,state});
+  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIR,state,scope:'user-modify-playback-state user-read-playback-state',code_challenge_method:'S256',code_challenge:ch})};
+const token=async body=>{const x=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get('cid'),...body})}),j=await x.json().catch(()=>({}));
+  if(!x.ok)throw{message:'Anmeldung abgelehnt: '+(j.error_description||j.error||x.status)};
+  tok={a:j.access_token,r:j.refresh_token||(tok&&tok.r),e:Date.now()+(j.expires_in-60)*1000};put('tok',tok)};
+const back=async()=>{const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;history.replaceState(null,'',location.pathname);
+  const k=get('pkce');put('pkce',null);S.mode='api';
+  try{if(q.has('error'))throw{message:'Spotify meldet: '+q.get('error')};if(!k||k.state!==q.get('state'))throw{message:'Anmeldung passt nicht zusammen. Bitte nochmal starten.'};
+    await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,code_verifier:k.ver});note=''}
+  catch(e){note=e.message||'Anmeldung fehlgeschlagen.'}render()};
+const api=async(path,o={},again)=>{if(!tok)throw{message:'Nicht mit Spotify verbunden.'};if(Date.now()>tok.e)await token({grant_type:'refresh_token',refresh_token:tok.r});
+  const x=await fetch('https://api.spotify.com/v1'+path,{...o,headers:{Authorization:'Bearer '+tok.a,...(o.body?{'Content-Type':'application/json'}:{})}});
+  if(x.status==401&&!again){tok.e=0;return api(path,o,true)}
+  const t=await x.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!x.ok){const m=j?.error?.message||t.slice(0,120);throw{s:x.status,message:x.status==404?'Kein aktives Gerät. Spotify kurz öffnen, irgendwas abspielen, dann nochmal tippen.':x.status==403?'Spotify verweigert das ('+m+'). Der Start per Knopf braucht Premium.':x.status==429?'Zu viele Anfragen. Kurz warten.':'Spotify-Fehler '+x.status+': '+m}}
+  return j};
+const devices=async()=>{devList=((await api('/me/player/devices'))?.devices||[]).filter(d=>d.id&&!d.is_restricted)};
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const find=async s=>{const go=async q=>(await api('/search?'+new URLSearchParams({q,type:'track',limit:'10'})))?.tracks?.items?.filter(Boolean)||[];
+  const main=plain(s.a.split(/ & |,/)[0]);const pick=l=>{const m=l.filter(t=>t.artists.some(x=>plain(x.name).includes(main)||main.includes(plain(x.name))));
+    return m.find(t=>!/live|remix|karaoke|cover|instrumental|acoustic|sped|slowed/i.test(t.name)&&plain(t.name).includes(plain(s.t).slice(0,8)))||m[0]};
+  return pick(await go('track:'+s.t+' artist:'+s.a))||pick(await go(s.a+' '+s.t))};
+const run=async f=>{if(busy)return;busy=true;note='';render();const old=S.song;try{await f()}catch(e){if(S.song===old)note=e.message||'Fehler. Internet prüfen.'}busy=false;render()};
+const play=()=>run(async()=>{const id=S.song;await devices();
+  if(dev&&!devList.some(d=>d.id==dev.id))dev=null;dev=dev||devList.find(d=>d.is_active)||devList[0]||null;if(!dev)throw{message:'Kein Gerät gefunden. Spotify auf Handy oder Box kurz öffnen, dann nochmal tippen.'};
+  const t=await find(song(id));if(!t)throw{message:'Diesen Song findet Spotify nicht. „Neuer Song“ tippen, das kostet nichts.'};
+  if(S.song!==id)return;await api('/me/player/play?device_id='+encodeURIComponent(dev.id),{method:'PUT',body:JSON.stringify({uris:[t.uri],position_ms:0})});S.started=true});
+const pause=()=>run(()=>api('/me/player/pause',{method:'PUT'}));
+const nextDev=()=>run(async()=>{await devices();if(!devList.length)throw{message:'Kein Gerät gefunden. Spotify kurz öffnen.'};const i=dev?devList.findIndex(d=>d.id==dev.id):-1;dev=devList[(i+1)%devList.length]});
+const boot=d=>{let s=d&&d.S;if(!valid(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(valid(s))S=Object.assign(fresh(),s);render()};
+boot();back();
+}
+</script></body></html>
