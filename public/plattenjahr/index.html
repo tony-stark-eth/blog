@@ -402,7 +402,10 @@ place:()=>{const t=S.teams[S.cur],dj=S.teams[(S.cur+1)%S.teams.length];return`${
 <div class="disc ${S.started?'spin':''}"><div class="label">?</div></div>
 ${S.mode=='api'?`<button class="hot" data-a="play" ${busy?'disabled':''}>${busy?'Startet …':S.started?'Nochmal von vorn abspielen':'Song abspielen'}</button>
 <p class="${note?'msg':''}" role="status">${note?esc(note):'Nicht auf die Spotify-Anzeige schauen, dort steht der Titel.'}</p>
-<div class="row"><button data-a="pause">Pause</button><button data-a="devs">Gerät: ${esc(dev?dev.name:'automatisch')}</button></div>
+<div class="row"><button data-a="pause">${choice=='web'?'Pause / weiter':'Pause'}</button></div>
+${choice=='web'&&!hasWeb()?'<p class="msg">Für Musik direkt im Browser einmal neu bei Spotify anmelden. Der Spielstand bleibt erhalten.</p><button class="go" data-a="login">Neu anmelden</button>':''}
+<label>Musik kommt aus<select id="dev"><option value="web">Diesem Gerät, direkt im Browser</option>${[...new Map([...(choice=='web'?[]:[choice]),...devList].map(d=>[d.id,d])).values()].map(d=>`<option value="${esc(d.id)}" ${choice!='web'&&choice.id==d.id?'selected':''}>Spotify auf ${esc(d.name)}</option>`).join('')}</select></label>
+<button data-a="devs">Andere Spotify-Geräte suchen</button>
 ${note.includes('findet Spotify nicht')?'<button data-a="free">Neuer Song</button>':''}
 <button data-a="tolink">Klappt nicht? Auf Links umschalten</button>`:`${wayLink('intent','hot','In Spotify öffnen')}
 <button data-a="copy">Songtitel kopieren</button>
@@ -429,7 +432,7 @@ reveal:()=>{const s=song(S.song),t=S.teams[S.cur];return`${teams()}
 ${bar('<button class="go" data-a="next">Weiter</button>')}`},
 win:()=>{const t=S.teams[S.win];return`<h1>${esc(t.n)} gewinnt!</h1><div class="disc spin"><div class="label">1.</div></div>${teams()}${line(t.cards)}${bar('<button class="go" data-a="again">Nochmal spielen</button>')}`}
 };
-const render=top=>{app.innerHTML=V[S.ph]();save();if(top)scrollTo(0,0)};
+const render=top=>{app.innerHTML=V[S.ph]();save();warm();if(top)scrollTo(0,0)};
 const A={
 addteam(){S.names.push('Team '+(S.names.length+1))},
 del(v){S.names.splice(v,1)},
@@ -462,19 +465,23 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.d
   if(a=='open'){S.started=true;tried=b.dataset.way;setTimeout(()=>tried=null,4000);save();app.querySelector('.disc').classList.add('spin');return}
   if(a=='copy'){const s=song(S.song).a+' '+song(S.song).t,o=document.getElementById('cp');
     Promise.resolve().then(()=>navigator.clipboard.writeText(s)).then(()=>o.textContent='Kopiert. Jetzt Spotify öffnen, in die Suche einfügen und den Song starten.',()=>o.textContent=s);return}
-  if(a=='play'){play();return}if(a=='pause'){pause();return}if(a=='devs'){nextDev();return}if(a=='login'){startLogin();return}if(a=='logout'){tok=null;put('tok',null);render();return}
+  if(player&&(a=='play'||a=='pause'))try{player.activateElement()}catch(e){}
+  if(a=='play'){play();return}if(a=='pause'){pause();return}if(a=='devs'){search();return}if(a=='login'){startLogin();return}if(a=='logout'){tok=null;put('tok',null);render();return}
   if(a=='copyuri'){navigator.clipboard?.writeText(REDIR).then(()=>b.textContent='Kopiert',()=>{});return}
   if(a!='quit')asked=false;
   render(A[a](b.dataset.v==null?null:+b.dataset.v))});
-app.addEventListener('input',e=>{const d=e.target.dataset;if(d.n!=null)S.names[+d.n]=e.target.value;if(d.s)S[d.s]=d.s=='mode'?e.target.value:+e.target.value;if(e.target.id=='cid')put('cid',e.target.value.trim());save();if(d.s=='mode'){note='';render()}});
+app.addEventListener('input',e=>{const d=e.target.dataset;if(d.n!=null)S.names[+d.n]=e.target.value;if(d.s)S[d.s]=d.s=='mode'?e.target.value:+e.target.value;if(e.target.id=='dev'){choice=e.target.value=='web'?'web':devList.find(x=>x.id==e.target.value)||choice;put('dev',choice);note='';render();return}if(e.target.id=='cid')put('cid',e.target.value.trim());save();if(d.s=='mode'){note='';render()}});
 app.addEventListener('focusin',e=>{if(e.target.dataset.n!=null)e.target.select()});
 // Spotify Web API: OAuth mit PKCE, ohne Client Secret
 const put=(k,v)=>{try{v==null?localStorage.removeItem('pj-'+k):localStorage.setItem('pj-'+k,JSON.stringify(v))}catch(e){}};
 const get=k=>{try{return JSON.parse(localStorage.getItem('pj-'+k))}catch(e){return null}};
 const REDIR=location.origin+location.pathname,canLogin=location.protocol=='https:'||(location.protocol=='http:'&&location.hostname=='127.0.0.1');
-let tok=get('tok'),dev=null,devList=[];
+const SCOPE='streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state';
+let tok=get('tok'),devList=[],choice=get('dev')||'web';
+let player=null,webId=null,web=null,webFail=false,refreshing=null;
+const hasWeb=()=>/\bstreaming\b/.test(tok&&tok.s||'');
 const login=()=>!canLogin?`<p class="msg">Der Login geht nur, wenn die Datei über https oder http://127.0.0.1 läuft. Direkt aus den Downloads geöffnet nimmt Spotify die Anmeldung nicht an. Bis dahin „Link pro Song“ nehmen.</p>`:
-tok?`<p class="msg">Mit Spotify verbunden.</p><button data-a="logout">Abmelden</button>`:
+tok?`<p class="msg">${hasWeb()?'Mit Spotify verbunden.':'Für Musik direkt im Browser bitte einmal neu anmelden.'}</p>${hasWeb()?'':'<button data-a="login" style="background:var(--lemon)">Neu anmelden</button>'}<button data-a="logout">Abmelden</button>`:
 `<label>Client-ID deiner Spotify-App<input id="cid" autocomplete="off" value="${esc(get('cid')||'')}"></label>
 <p>Diese Redirect-URI genau so im Spotify-Dashboard eintragen:<br><b style="overflow-wrap:anywhere">${esc(REDIR)}</b></p>
 <div class="row"><button data-a="copyuri">URI kopieren</button><button data-a="login" style="background:var(--lemon)">Mit Spotify anmelden</button></div>
@@ -483,16 +490,17 @@ const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').
 const startLogin=async()=>{const cid=get('cid');if(!/^[0-9a-f]{32}$/i.test(cid||'')){note='Die Client-ID hat 32 Zeichen (0-9, a-f). Bitte prüfen.';render();return}
   const ver=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(12)));put('pkce',{ver,state});
   const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
-  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIR,state,scope:'user-modify-playback-state user-read-playback-state',code_challenge_method:'S256',code_challenge:ch})};
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIR,state,scope:SCOPE,code_challenge_method:'S256',code_challenge:ch})};
 const token=async body=>{const x=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get('cid'),...body})}),j=await x.json().catch(()=>({}));
   if(!x.ok)throw{message:'Anmeldung abgelehnt: '+(j.error_description||j.error||x.status)};
-  tok={a:j.access_token,r:j.refresh_token||(tok&&tok.r),e:Date.now()+(j.expires_in-60)*1000};put('tok',tok)};
+  tok={a:j.access_token,r:j.refresh_token||(tok&&tok.r),e:Date.now()+(j.expires_in-60)*1000,s:j.scope||(body.code?SCOPE:tok&&tok.s)||''};put('tok',tok)};
+const valid4=async()=>{if(Date.now()>tok.e)await(refreshing=refreshing||token({grant_type:'refresh_token',refresh_token:tok.r}).finally(()=>refreshing=null));return tok.a};
 const back=async()=>{const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;history.replaceState(null,'',location.pathname);
   const k=get('pkce');put('pkce',null);S.mode='api';
   try{if(q.has('error'))throw{message:'Spotify meldet: '+q.get('error')};if(!k||k.state!==q.get('state'))throw{message:'Anmeldung passt nicht zusammen. Bitte nochmal starten.'};
     await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,code_verifier:k.ver});note=''}
   catch(e){note=e.message||'Anmeldung fehlgeschlagen.'}render()};
-const api=async(path,o={},again)=>{if(!tok)throw{message:'Nicht mit Spotify verbunden.'};if(Date.now()>tok.e)await token({grant_type:'refresh_token',refresh_token:tok.r});
+const api=async(path,o={},again)=>{if(!tok)throw{message:'Nicht mit Spotify verbunden.'};await valid4();
   const x=await fetch('https://api.spotify.com/v1'+path,{...o,headers:{Authorization:'Bearer '+tok.a,...(o.body?{'Content-Type':'application/json'}:{})}});
   if(x.status==401&&!again){tok.e=0;return api(path,o,true)}
   const t=await x.text();let j=null;try{j=JSON.parse(t)}catch(e){}
@@ -505,12 +513,35 @@ const find=async s=>{const go=async q=>(await api('/search?'+new URLSearchParams
     return m.find(t=>!/live|remix|karaoke|cover|instrumental|acoustic|sped|slowed/i.test(t.name)&&plain(t.name).includes(plain(s.t).slice(0,8)))||m[0]};
   return pick(await go('track:'+s.t+' artist:'+s.a))||pick(await go(s.a+' '+s.t))};
 const run=async f=>{if(busy)return;busy=true;note='';render();const old=S.song;try{await f()}catch(e){if(S.song===old)note=e.message||'Fehler. Internet prüfen.'}busy=false;render()};
-const play=()=>run(async()=>{const id=S.song;await devices();
-  if(dev&&!devList.some(d=>d.id==dev.id))dev=null;dev=dev||devList.find(d=>d.is_active)||devList[0]||null;if(!dev)throw{message:'Kein Gerät gefunden. Spotify auf Handy oder Box kurz öffnen, dann nochmal tippen.'};
-  const t=await find(song(id));if(!t)throw{message:'Diesen Song findet Spotify nicht. „Neuer Song“ tippen, das kostet nichts.'};
-  if(S.song!==id)return;await api('/me/player/play?device_id='+encodeURIComponent(dev.id),{method:'PUT',body:JSON.stringify({uris:[t.uri],position_ms:0})});S.started=true});
-const pause=()=>run(()=>api('/me/player/pause',{method:'PUT'}));
-const nextDev=()=>run(async()=>{await devices();if(!devList.length)throw{message:'Kein Gerät gefunden. Spotify kurz öffnen.'};const i=dev?devList.findIndex(d=>d.id==dev.id):-1;dev=devList[(i+1)%devList.length]});
+// Web Playback SDK: der Browser selbst ist das Spotify-Gerät
+const hint=m=>{note=m;if(S.ph=='place'&&!busy)render()};
+const openWeb=()=>web=web||new Promise((ok,no)=>{const fail=m=>{webFail=true;web=null;webId=null;try{player&&player.disconnect()}catch(e){}player=null;no({message:m});hint(m)};
+  const init=()=>{player=new Spotify.Player({name:'Plattenjahr',volume:1,enableMediaSession:false,getOAuthToken:cb=>valid4().then(cb,()=>{})});
+    player.addListener('ready',({device_id})=>{webId=device_id;webFail=false;ok(device_id)});
+    player.addListener('not_ready',()=>{webId=null});
+    player.addListener('autoplay_failed',()=>hint('Chrome hat den Ton blockiert. Einmal auf „Pause / weiter“ tippen.'));
+    player.addListener('playback_error',({message})=>hint('Abspielfehler: '+message));
+    player.addListener('initialization_error',({message})=>fail('Dieser Browser kann Spotify nicht abspielen ('+message+'). Unten ein anderes Gerät wählen.'));
+    player.addListener('authentication_error',({message})=>fail('Spotify lehnt die Anmeldung ab ('+message+'). Spiel beenden, abmelden und neu anmelden.'));
+    player.addListener('account_error',({message})=>fail('Dein Spotify-Tarif erlaubt das nicht ('+message+').'));
+    player.connect().then(k=>{if(!k)fail('Verbindung zu Spotify fehlgeschlagen. Nochmal tippen.')})};
+  if(window.Spotify)return init();
+  window.onSpotifyWebPlaybackSDKReady=init;const x=document.createElement('script');x.src='https://sdk.scdn.co/spotify-player.js';
+  x.onerror=()=>{x.remove();fail('Der Spotify-Player lädt nicht. Internet oder Werbeblocker prüfen.')};document.body.append(x)});
+const wait=(p,ms,m)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n({message:m}),ms))]);
+const sleep=ms=>new Promise(f=>setTimeout(f,ms));
+const warm=()=>{if(S.mode=='api'&&S.ph!='setup'&&choice=='web'&&hasWeb()&&!web&&!webFail)openWeb().catch(e=>hint(e.message))};
+const target=async()=>{if(choice=='web'){if(!hasWeb())throw{message:'Erst unten auf „Neu anmelden“ tippen.'};
+    await wait(openWeb(),20000,'Der Player im Browser meldet sich nicht. Nochmal tippen oder Seite neu laden.');
+    for(let i=0;!webId&&i<10;i++)await sleep(500);if(!webId)throw{message:'Der Player im Browser ist gerade offline. Internet prüfen.'};return webId}
+  await devices();const d=devList.find(d=>d.id==choice.id)||devList.find(d=>d.name==choice.name);
+  if(!d)throw{message:'„'+choice.name+'“ ist nicht erreichbar. Spotify dort öffnen und kurz etwas abspielen, oder „Diesem Gerät, direkt im Browser“ wählen.'};return d.id};
+const play=()=>run(async()=>{const id=S.song,[to,t]=await Promise.all([target(),find(song(id))]);
+  if(!t)throw{message:'Diesen Song findet Spotify nicht. „Neuer Song“ tippen, das kostet nichts.'};if(S.song!==id)return;
+  const go=()=>api('/me/player/play?device_id='+encodeURIComponent(to),{method:'PUT',body:JSON.stringify({uris:[t.uri],position_ms:0})});
+  try{await go()}catch(e){if(e.s!=404)throw e;await sleep(1500);await go()}S.started=true});
+const pause=()=>run(()=>choice=='web'?(player?player.togglePlay():null):api('/me/player/pause',{method:'PUT'}));
+const search=()=>run(async()=>{await devices();devList=devList.filter(d=>d.id!=webId);if(!devList.length)throw{message:'Kein anderes Gerät gefunden. Spotify dort öffnen und kurz etwas abspielen.'}});
 const boot=d=>{let s=d&&d.S;if(!valid(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(valid(s))S=Object.assign(fresh(),s);render()};
 boot();back();
